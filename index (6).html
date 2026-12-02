@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asistente UTP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálido, directo, de bienvenida para alguien nuevo
+   IDEA: el counter de informes de un campus, una conversación que resuelve rápido
+   PICTURE: la propia conversación, arriba, con atajos de preguntas
+   COLOUR and TYPE: rojo UTP #CE102C dominante, blanco, teal #00A98E de acento; Lexend
+   LAYOUT: una columna centrada tipo app, pensada para abrirse con QR desde el celular */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f6f5,#121212);--card:light-dark(#fff,#1c1c1c);--ink:light-dark(#1a1a1a,#f1f1f1);
+--muted:light-dark(#5d5d5b,#b4b4b1);--line:light-dark(#e3e3e0,#2e2e2e);
+--red:#CE102C;--red2:light-dark(#a80c23,#e0344d);--teal:#00A98E;--bot:light-dark(#f1f1ef,#262626);
+--todo:light-dark(#fff3b0,#5a4a00);--todoink:light-dark(#5a4a00,#ffe680)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--red);color:#fff;padding:22px max(5vw,16px) 64px}
+.top{max-width:760px;margin:0 auto;display:flex;gap:14px;align-items:center}
+.logo{flex:none;width:52px;height:52px;border-radius:14px;background:#fff;display:grid;place-items:center}
+h1{margin:0;font-size:clamp(26px,5vw,34px);line-height:1.05;font-weight:700}
+.sub{margin:4px 0 0;font-size:15px;opacity:.92}
+main{max-width:760px;margin:-44px auto 0;padding:0 max(3vw,12px) 32px}
+.app{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.08);overflow:hidden}
+#log{padding:20px;display:flex;flex-direction:column;gap:14px;min-height:300px;max-height:62vh;overflow-y:auto}
+.msg{max-width:88%;padding:12px 16px;border-radius:18px;font-size:16px}
+.msg p{margin:0 0 8px}.msg p:last-child{margin:0}
+.msg ul{margin:6px 0;padding-left:20px}
+.bot{background:var(--bot);border-top-left-radius:6px;align-self:flex-start}
+.me{background:var(--red);color:#fff;border-top-right-radius:6px;align-self:flex-end}
+.msg a{color:var(--red2);font-weight:500}
+mark.todo{background:var(--todo);color:var(--todoink);padding:1px 5px;border-radius:5px}
+.chips{padding:4px 20px 16px;display:flex;flex-wrap:wrap;gap:8px}
+.chips h2{width:100%;margin:6px 0 2px;font-size:13px;font-weight:600;color:var(--muted)}
+.chip{font:inherit;font-size:15px;border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:9px 14px;min-height:44px;cursor:pointer;text-align:left}
+.chip:hover{border-color:var(--red);color:var(--red2)}
+.chip:focus-visible,.send:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+form{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line)}
+input{flex:1;font:inherit;font-size:16px;padding:12px 16px;min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.send{flex:none;width:48px;height:48px;border:0;border-radius:14px;background:var(--red);color:#fff;cursor:pointer;display:grid;place-items:center}
+.fb{display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.fb button{font-size:18px;background:transparent;border:1px solid var(--line);border-radius:10px;min-width:44px;min-height:36px;cursor:pointer}
+.fb button:hover{border-color:var(--red)}
+.note{margin:16px 4px 0;font-size:13px;color:var(--muted)}
+@media(prefers-reduced-motion:no-preference){.msg{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+@media(max-width:600px){header{padding-bottom:56px}#log{max-height:none;min-height:240px;padding:16px}.msg{max-width:94%}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="logo" aria-hidden="true">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#CE102C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/><path d="M22 9v6"/></svg>
+    </div>
+    <div>
+      <h1>Asistente UTP</h1>
+      <p class="sub">Tu guía para conocer UTP y saber a quién acudir</p>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="app" aria-label="Conversación">
+    <div id="log" aria-live="polite"></div>
+    <div class="chips" id="chips"><h2>Preguntas frecuentes</h2></div>
+    <form id="f">
+      <label for="q" class="sr" style="position:absolute;left:-9999px">Escribe tu consulta</label>
+      <input id="q" autocomplete="off" placeholder="Escribe tu consulta…">
+      <button class="send" aria-label="Enviar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button>
+    </form>
+  </section>
+  <p class="note">Toda la información de este asistente es pública. <span id="ver"></span></p>
+</main>
+<script>
+{
+// ▼▼ PEGA AQUÍ LA URL DE TU APPS SCRIPT (entre las comillas) ▼▼
+const LOG_URL = "https://script.google.com/macros/s/AKfycbye_quuEBprZhiPPZRD8hTUmcebnOsHAeBXmgBCSgE3QreN-1D161kO2h1E3Fg_UNluFA/exec";
+// ▲▲ ----------------------------------------------------- ▲▲
+
+// ▼▼ VERSIÓN DEL ASISTENTE: cámbiala cada vez que publiques un index.html nuevo ▼▼
+const VERSION = "v4";
+// ▲▲ v1: base · v2: directores, GDH y GPTW · v3: Sheet editable, siglas, links · v4: links http e indicador de Sheet ▲▲
+
+const SESION = Math.random().toString(36).slice(2,10);
+const UA = navigator.userAgent || "";
+const DISPOSITIVO = (/iPad|Tablet/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1)) ? "Tablet"
+  : /Mobi|Android|iPhone|iPod/i.test(UA) ? "Celular" : "Computadora";
+let ORIGEN = "link";
+try{ const o = new URLSearchParams(location.search).get("origen"); if(o) ORIGEN = o.slice(0,20); }catch(e){}
+function registrar(datos){
+  if(!LOG_URL) return;
+  try{
+    fetch(LOG_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({sesion:SESION,dispositivo:DISPOSITIVO,origen:ORIGEN,version:VERSION,...datos})}).catch(()=>{});
+  }catch(e){}
+}
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[¿?¡!.,;:()]/g," ").replace(/\s+/g," ").trim();
+const has = (q,w) => w && (" "+q+" ").includes(" "+norm(w)+" ");
+const claves = s => String(s ?? "").split(",").map(x=>x.trim()).filter(Boolean);
+
+// Convierte el texto del Sheet en HTML seguro:
+// **negrita**, líneas con "- " = viñetas, [texto] = resaltado "por completar"
+function fmt(texto){
+  const lineas = String(texto ?? "").split(/\r?\n/);
+  let html = "", ul = false;
+  const inline = t => {
+    const guard = [];
+    const keep = h => "\u0000" + (guard.push(h)-1) + "\u0000";
+    let x = esc(t)
+      .replace(/\[([^\]]+)\]\s*\(?\s*(https?:\/\/[^\s)]+)\)?/g, (m,a,u) => keep(`<a href="${u}" target="_blank" rel="noopener">${a}</a>`))
+      .replace(/https?:\/\/[^\s<)]+/g, u => keep(`<a href="${u}" target="_blank" rel="noopener">${u}</a>`))
+      .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, m => keep(`<a href="mailto:${m}"><b>${m}</b></a>`));
+    x = x.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\[(.+?)\]/g,'<mark class="todo">$1</mark>');
+    return x.replace(/\u0000(\d+)\u0000/g, (m,i) => guard[+i]);
+  };
+  for(const l of lineas){
+    const t = l.trim();
+    if(!t) continue;
+    if(t === "{equipos}"){ if(ul){html+="</ul>";ul=false} html += `<ul>${D.equipos.map(e=>`<li><b>${esc(e.nombre)}:</b> ve ${esc(e.ve)}.</li>`).join("")}</ul>`; continue; }
+    if(/^[-•]\s+/.test(t)){ if(!ul){html+="<ul>";ul=true} html += `<li>${inline(t.replace(/^[-•]\s+/,""))}</li>`; }
+    else { if(ul){html+="</ul>";ul=false} html += `<p>${inline(t)}</p>`; }
+  }
+  if(ul) html+="</ul>";
+  return html;
+}
+
+// ===== DATOS DE RESPALDO (se usan si no se puede leer el Sheet) =====
+const RESPALDO = {"contenido": [["sedes", "cuantas sedes, sedes, sede, campus, cuantos campus, ciudades", "UTP tiene **15 campus** en 11 ciudades del Perú:\n- **Lima (5):** Centro, Norte, Sur, Este (Ate) y Este (SJL)\n- **Regiones (10):** Arequipa, Chiclayo, Chimbote, Huancayo, Ica, Piura, Trujillo, Tacna, Iquitos y Pucallpa\nAdemás tenemos **UTP Virtual** y la **Escuela de Postgrado (EPG)**.\nSi quieres saber quién dirige una sede, pregúntame, por ejemplo: “¿Quién es el director de Arequipa?”"], ["gptw", "gptw, great place, great place to work, mejores empresas, mejores lugares, clima laboral, ranking, reconocimiento, reconocimientos, premio, premios", "¡Somos un gran lugar para trabajar! 🏆 Estos son nuestros reconocimientos **Great Place to Work 2026**:\n- **Perú:** puesto 9, por octavo año consecutivo.\n- **América Latina:** por primera vez en el ranking. Somos la primera universidad del Perú en este ranking regional.\n- **Gestión Sostenible:** puesto 14, por segundo año consecutivo.\n- **Generaciones:** puesto 15 en la categoría Senior.\n- **Diversidad, Equidad e Inclusión:** en el ranking por sexto año consecutivo.\n- **Mujeres:** en el ranking por sexto año consecutivo."], ["gdh", "gdh, gestion humana, recursos humanos, rrhh, gestion y desarrollo humano, equipos de gdh, areas de gdh, equipos tiene", "La **Dirección de Gestión Humana (GDH)** está liderada por Jesús Ernesto Lobo Arce, Gerente de Gestión y Desarrollo Humano, y tiene estos equipos:\n{equipos}\nSi quieres saber quiénes están en un equipo, pregúntame, por ejemplo: “¿Quiénes están en Experiencia al Colaborador?”"], ["rector", "rector, rectora, rectorado", "El rector de UTP es **Jonathan Golergant Niego**."], ["gerente general", "gerente general, gerencia general, maxima autoridad, ceo", "El Gerente General de UTP es **Gino Renato Abram Yong**."], ["gerente gdh", "gerente de gdh, gerente de gestion humana, gerente de gestion y desarrollo humano, lider de gdh, jefe de gdh, quien lidera gdh", "El Gerente de Gestión y Desarrollo Humano es **Jesús Ernesto Lobo Arce**."], ["wifi", "wifi, wi fi, internet, red, conexion, computadora, laptop, contrasena, clave, soporte, ti, sistemas, mesa de ayuda, acceso, accesos, vpn", "Para problemas de wifi, equipos, accesos o contraseñas, escribe a la **Mesa de Ayuda de TI**: mesadeayuda@utp.edu.pe\nCuéntales en qué sede estás y describe brevemente el problema."], ["diseno", "diseno, disenar, pieza, piezas, comunicado, publicar, difundir, comunicacion interna, afiche, mailing, solicitud de ci, pedido de ci", "Las piezas y comunicados internos los ve **Comunicación Interna**, parte del equipo de Experiencia al Colaborador de GDH.\nHaz tu pedido desde la [app de Solicitudes de Comunicación Interna](https://apps.powerapps.com/play/e/default-c4a66c34-2bb7-451f-8be1-b2c26a430158/a/69f76a15-47e8-4ca0-a2c9-6d4ba2607de6?tenantId=c4a66c34-2bb7-451f-8be1-b2c26a430158&hint=a7450f7f-7230-467b-b44b-53a7138c2234&source=sharebutton&sourcetime=1796224458354). Cuéntanos qué necesitas, para quién es y para qué fecha."], ["compensaciones", "eps, seguro, subsidio, subsidios, contrato", "Los temas de seguro, subsidios y contrato los ve el equipo de **Compensaciones y Beneficios** de GDH.\nSi tienes una consulta, escribe a recursoshumanos@utp.edu.pe"], ["capacitacion", "capacitacion, capacitaciones, cursos, desempeno, evaluacion de desempeno, eventos, clima, cultura, dei, diversidad", "Capacitación, desempeño, clima y cultura, DEI y eventos los ve el equipo de **Experiencia al Colaborador** de GDH."], ["seleccion", "seleccion, reclutamiento, convocatoria, convocatorias, postular, vacante, vacantes, referir, referido", "Los procesos de selección los ve el equipo de **Gestión del Talento Humano** de GDH."], ["historia", "historia, fundada, fundacion, fundo, intercorp, grupo, quienes somos, que es utp", "UTP fue fundada en **1997** y desde **2012** forma parte de **Intercorp**, un grupo enfocado en educación, salud, servicios financieros y consumo, entre otros."], ["mision", "mision, vision, proposito, valores", "**Nuestro propósito:** hacer posible que cada uno de nuestros estudiantes, en todo el Perú, transforme su vida para siempre.\n**Misión:** que todos los peruanos tengan acceso a una educación superior de calidad que les permita alcanzar una mejor vida.\n**Visión:** ser la primera opción de los estudiantes que quieren superarse y construir un mejor Perú."], ["app", "utp+, app, aplicativo, carnet", "**UTP+** es la app de la universidad: ahí se consultan clases, novedades y servicios, y está el carnet virtual."], ["canales", "noticias, novedades, canales, comunicados, enterarme, informado, intranet, newsletter", "Para estar al día con todo lo que pasa en UTP, sigue nuestros canales internos: 📣\n- Los correos de **Bienestar**, **SSOMA** y **GDH**\n- El **Instagram** y **Facebook** de Comunidad UTP\n- Las **pantallas** de TV en oficinas y campus"], ["fotocheck", "fotocheck, credencial, tarjeta de acceso", "Tu fotocheck o credencial para ingresar al campus lo gestiona el equipo de **Compensaciones y Beneficios** de GDH."], ["gracias", "gracias, genial, perfecto, listo", "¡Con gusto! Si tienes otra duda, aquí estoy."], ["hola", "hola, buenos dias, buenas tardes, buenas noches", "¡Hola! ¿En qué te ayudo? Puedes escribir tu pregunta o elegir una de abajo."], ["apacheta", "apacheta", "**Apacheta** es nuestro evento de conexión: la Gerencia nos comparte informes, nos enteramos de las novedades de UTP y también hay concursos. ¡No te lo pierdas! 🙌"], ["culture", "culture, culture audit", "**Culture** es el proceso en el que ingresamos y presentamos las evidencias para **Great Place to Work (GPTW)**."], ["dga", "dga, director de gestion academica, directora de gestion academica", "**DGA** significa **Director(a) de Gestión Académica**."], ["ds", "ds, director de sede, directora de sede", "**DS** significa **Director(a) de Sede**.\nSi quieres saber quién dirige una sede, pregúntame, por ejemplo: “¿Quién es el director de Arequipa?”"], ["nps", "nps, net promoter score", "**NPS (Net Promoter Score)** es un indicador que mide qué tan dispuestas están las personas a recomendar algo, en una escala del 0 al 10:\n- **Promotores:** responden 9 o 10\n- **Pasivos:** responden 7 u 8\n- **Detractores:** responden de 0 a 6\nSe calcula restando el % de detractores al % de promotores."], ["glosario", "glosario, siglas, terminos, significado, significan", "Estos son algunos términos que vas a escuchar en UTP:\n- **Apacheta:** nuestro evento de conexión, con informes de la Gerencia, novedades y concursos\n- **Culture:** proceso para ingresar y presentar las evidencias para GPTW\n- **DGA:** Director(a) de Gestión Académica\n- **DS:** Director(a) de Sede\n- **GDH:** Dirección de Gestión Humana\n- **GPTW:** Great Place to Work\n- **NPS:** Net Promoter Score\nPregúntame por cualquiera para saber más."], ["boletas", "boleta, boletas, boleta de pago, pago, sueldo, planilla, nomina", "Puedes revisar tu boleta de pago aquí:\n- **Si eres docente:** [ingresa aquí](https://portaldocente.utp.edu.pe/Home/UTP?ReturnUrl=%2fHome%2fIndexHome)\n- **Si eres parte del equipo administrativo:** [ingresa aquí](http://hcm.inlearning.edu.pe/psp/HR92PRD/?cmd=login&languageCd=ESP&). Recuerda tener activada la **VPN**; de lo contrario, no podrás ingresar a la página."], ["vacaciones", "vacaciones, dias libres, dia libre, descanso, permiso", "Puedes solicitar tus vacaciones y días libres desde [esta página](http://hcm.inlearning.edu.pe/psp/HR92PRD/?cmd=login&languageCd=ESP&). 🌴"], ["beneficios", "beneficios, beneficio, descuentos, descuento, somos intercorp, convenios", "¡Tienes muchos beneficios por ser parte de UTP! 🎁 Revísalos a detalle en [Somos Intercorp](https://somosintercorp.net/Account/Login?ReturnUrl=https://beneficiate.somosintercorp.net//Entretenimiento-y-Experiencias/Bembos/15-en-consumos).\nTambién puedes descargar la app **Somos Intercorp** y tenerlos siempre a la mano."], ["sin respuesta", "", "Aún no tengo esa respuesta 🙏 Prueba con otras palabras o escribe a recursoshumanos@utp.edu.pe"]], "personas": [["Gino Renato Abram Yong", "Gerente General", "Alta Dirección", "Gerente General de UTP"], ["Jonathan Golergant Niego", "Rector", "Alta Dirección", "Rector de UTP"], ["Jesús Ernesto Lobo Arce", "Gerente de Gestión y Desarrollo Humano", "Gerencia de Gestión Humana", "Gerente de Gestión y Desarrollo Humano, y lidera la Dirección de Gestión Humana"], ["Fredesvinda Ibet Flores Calderon de Garambel", "Asistente de Gerencia", "Gerencia de Gestión Humana", ""], ["María Fernanda Trespalacios Rest", "Asistente de Gerencia", "Gerencia de Gestión Humana", ""], ["Deni Esmeralda Castillo Castillo", "Coordinador(a) de Servicios", "Gerencia de Gestión Humana", ""], ["Patricia Castillo Rios", "Jefe(a) de Gestión del Talento Humano", "Gestión del Talento Humano", ""], ["Alex Rusber Guzman Livia", "Analista de Gestión del Talento", "Gestión del Talento Humano", ""], ["Alicia Mendoza Casaverde", "Analista de Gestión del Talento", "Gestión del Talento Humano", ""], ["Angie Natalia Figueroa Regalado", "Analista de Gestión del Talento", "Gestión del Talento Humano", ""], ["Eduardo Dante Salcedo Bautista", "Analista de Gestión del Talento", "Gestión del Talento Humano", ""], ["Elsa Karen Loli Salas", "Analista de Gestión del Talento", "Gestión del Talento Humano", ""], ["Erasmo Samy Deyvi Romero Vergaray", "Analista de Gestión del Talento", "Gestión del Talento Humano", ""], ["Fiorela Paquita Mayuri Silva", "Analista de Gestión del Talento", "Gestión del Talento Humano", ""], ["Geraldine Antonella Albornoz Atunca", "Analista de Gestión del Talento", "Gestión del Talento Humano", ""], ["Jonathan Bryan Mendiola Camacho", "Analista de Gestión del Talento", "Gestión del Talento Humano", ""], ["Karina Patricia Chavez Olortegui", "Analista de Gestión del Talento", "Gestión del Talento Humano", ""], ["Kevin Jahir Zavaleta Berru", "Analista de Gestión del Talento", "Gestión del Talento Humano", ""], ["Magda Almendra Santiago Vilchez", "Analista de Gestión del Talento", "Gestión del Talento Humano", ""], ["Math Yeyson Aron Pareja Arroyo", "Analista de Gestión del Talento", "Gestión del Talento Humano", ""], ["Robin Joao Saravia Chavez", "Analista de Gestión del Talento", "Gestión del Talento Humano", ""], ["Rosa Amelia Valdez Castillo", "Analista de Gestión del Talento", "Gestión del Talento Humano", ""], ["Verónica Sonia Trujillo Alfaro", "Analista de Gestión del Talento", "Gestión del Talento Humano", ""], ["Willian Roberto Arias Velasquez", "Analista de Gestión del Talento", "Gestión del Talento Humano", ""], ["Sandro Israel Mariluz Soto", "Analista de Programas y Proyectos de Talento", "Gestión del Talento Humano", ""], ["Adriana Pamela Salerno Malpartida", "Coordinador(a) de Gestión del Talento", "Gestión del Talento Humano", ""], ["Brayan Adolfo Rudas Silva", "Coordinador(a) de Gestión del Talento", "Gestión del Talento Humano", ""], ["Lilian Rossely Moreno Caceres", "Coordinador(a) de Gestión del Talento", "Gestión del Talento Humano", ""], ["Shirley Evelin Romero Gargate", "Coordinador(a) de Gestión del Talento", "Gestión del Talento Humano", ""], ["Lisbeth del Rosario Curasma Taype", "Senior Digital Talent Recruiter", "Gestión del Talento Humano", ""], ["Sandra Liz Gonzalo Espinoza", "Jefe(a) de Compensaciones y Beneficios", "Compensaciones y Beneficios", ""], ["Thalia Almendra Cordova Payano", "Analista de Administración de Personal Docente", "Compensaciones y Beneficios", ""], ["Ana María Tolentino Condori", "Analista de Nómina", "Compensaciones y Beneficios", ""], ["Juan Emilio Ayrton Mendoza Poma", "Analista de Nómina", "Compensaciones y Beneficios", ""], ["Valeria Nicole Goicochea Junco", "Analista de Nómina", "Compensaciones y Beneficios", ""], ["Solange Melissa Pajares Sanchez", "Analista de SSOMA", "Compensaciones y Beneficios", ""], ["Lucero Celeste Correa Ruiz", "Asistente de Bienestar y SST", "Compensaciones y Beneficios", ""], ["Nicole Andrea Cordova Ayala", "Asistente de Estructura Organizacional", "Compensaciones y Beneficios", ""], ["Freesia Francisca Acuña Alvarez", "Asistente de GDH", "Compensaciones y Beneficios", ""], ["Morelia Milagros Olaza Escobar", "Asistente de GDH", "Compensaciones y Beneficios", ""], ["Stacy del Rosario Ramirez Farfan", "Asistente de GDH", "Compensaciones y Beneficios", ""], ["Stephanie Rose Rodriguez Ballon", "Coordinador(a) de Administración de Personal", "Compensaciones y Beneficios", ""], ["Marlene Calderon Huamani", "Coordinador(a) de Bienestar y SST", "Compensaciones y Beneficios", ""], ["Raisa Valencia Bendezu", "Coordinador(a) de Estructura Organizacional y Compensaciones", "Compensaciones y Beneficios", ""], ["Yovana Julia Fretel Porras", "Coordinador(a) de Nómina", "Compensaciones y Beneficios", ""], ["María del Pilar Mogrovejo Guisazola", "Gestor(a) de Salud Ocupacional", "Compensaciones y Beneficios", ""], ["Geraldyne Ariana Acosta Criales", "Gestor(a) de Subsidios", "Compensaciones y Beneficios", ""], ["Mishel Rosa Reyes Payano", "Trabajador(a) Social", "Compensaciones y Beneficios", ""], ["Liliana Elizabeth Paniagüe Villasis", "Jefe(a) de Experiencia al Colaborador", "Experiencia al Colaborador", ""], ["Kelly Esthefany Agurto Pretel", "Analista de Capacitación y Desarrollo", "Experiencia al Colaborador", ""], ["Marisol Zarzosa Anapan", "Analista de Clima y Cultura", "Experiencia al Colaborador", ""], ["María Fernanda Vidalon Pozo", "Analista de Comunicación Interna", "Experiencia al Colaborador", ""], ["Estefany Yanina Alfaro Salcedo", "Analista de Desempeño y Desarrollo", "Experiencia al Colaborador", ""], ["Romina Michelle Leon Valenzuela", "Asistente de Capacitación y Desarrollo", "Experiencia al Colaborador", ""], ["Gino André Olivares Centeno", "Asistente de Eventos y Reconocimiento", "Experiencia al Colaborador", ""], ["Gabriela Elena Mayli Bohorquez Toledo", "Coordinador(a) de Comunicación Interna", "Experiencia al Colaborador", ""], ["Grecia Elizabeth Pacheco Morales", "Coordinador(a) de Desempeño y Desarrollo, y Líder DEI", "Experiencia al Colaborador", ""], ["Kattia Alejandra Maravi Valiente", "Coordinador(a) de Eventos y Reconocimiento", "Experiencia al Colaborador", ""], ["Katia Isabel Sanchez Mandujano", "Diseñador(a) Gráfico Junior", "Experiencia al Colaborador", ""], ["Lucciana Ilianov Valdivia Jimenez", "Jefe(a) de Acreditación y Mejora Continua", "Calidad y Acreditación", ""], ["Andrea del Pilar Quispe Peña", "Analista de Calidad y Acreditación", "Calidad y Acreditación", ""], ["Brandy Xiomara Mendoza Reyes", "Analista de Calidad y Acreditación", "Calidad y Acreditación", ""], ["Gianella Mery Alvarado Zamudio", "Analista de Calidad y Acreditación", "Calidad y Acreditación", ""], ["Giannina Maribel Carrillo Ramirez", "Analista de Calidad y Acreditación", "Calidad y Acreditación", ""], ["Silvia Johanna Palga Mejia", "Analista de Calidad y Acreditación", "Calidad y Acreditación", ""], ["Sebastián Contreras Barrenechea", "Analista de Procesos y Mejora Continua", "Calidad y Acreditación", ""], ["Pedro Fernando Asalde Vallejos", "Coordinador(a) de Procesos y Mejora Continua", "Calidad y Acreditación", ""], ["Grace Natalia Jimenez Negron", "Líder de Experiencia Docente", "Experiencia al Docente", ""], ["Joaquín Andre Manrique Pasion", "Analista de Experiencia al Docente", "Experiencia al Docente", ""], ["Sara Frady Curay Mendez", "Jefe(a) de Asuntos Laborales", "Asuntos Laborales", ""], ["Saret del Rosario Cortegana Moron", "Analista Laboral", "Asuntos Laborales", ""], ["Miguel Hernán Villalta Rodriguez", "Analista de Control Laboral", "Asuntos Laborales", ""], ["Jackeline Lucero Ramirez Vela", "Asistente de Control Laboral", "Asuntos Laborales", ""]], "sedes": [["Lima Centro", "la sede Lima Centro", "lima centro, centro", "Mireya Malu Cadillo Medina", "Directora"], ["Lima Norte", "la sede Lima Norte", "lima norte, norte", "Noemí Gabriela Salinas Boyer", "Directora"], ["Lima Sur", "la sede Lima Sur", "lima sur, sur", "Margiory Paz Pulache", "Directora"], ["Lima Este (Ate)", "la sede Lima Este (Ate)", "ate, lima este", "Oscar Enrique Lopez Chiroque", "Director"], ["Lima Este (SJL)", "la sede Lima Este (SJL)", "sjl, san juan de lurigancho, lurigancho", "María Mercedes Correa Araque", "Directora"], ["Arequipa", "la sede Arequipa", "arequipa", "Luis Felipe Rondon de la Jara", "Director"], ["Chiclayo", "la sede Chiclayo", "chiclayo", "Juan Francisco de la Cruz Sosa", "Director"], ["Chimbote", "la sede Chimbote", "chimbote", "Lisset Milagros Peralta Barreto", "Directora"], ["Huancayo", "la sede Huancayo", "huancayo", "Carlos Alberto Meza Anglas", "Director"], ["Ica", "la sede Ica", "ica", "Luis Miguel Bazan Ramirez", "Director"], ["Piura", "la sede Piura", "piura", "Guillermo Gaston del Pielago Gastiaburu", "Director"], ["Trujillo", "la sede Trujillo", "trujillo", "Luis Domingo Casanova Carruitero", "Director"], ["Tacna", "la sede Tacna", "tacna", "Patricia Janisse Chocano Polar", "Directora"], ["Iquitos", "la sede Iquitos", "iquitos", "Rodolfo Ernesto Arboleda Vargas", "Director"], ["Pucallpa", "la sede Pucallpa", "pucallpa", "Tereza Lourdes Cruz Davila", "Directora"], ["UTP Virtual", "UTP Virtual", "virtual, utp virtual", "Pedro Alberto Villavicencio Mendoza", "Director"], ["Escuela de Postgrado (EPG)", "la Escuela de Postgrado (EPG)", "epg, postgrado, posgrado, escuela de postgrado", "Liliana Sara Alvarado de Marsano", "Directora"]], "equipos": [["Gestión del Talento Humano", "gestion del talento humano, gestion del talento, talento humano, talento", "la atracción y selección de talento, y los programas de talento"], ["Compensaciones y Beneficios", "compensaciones y beneficios, compensaciones", "la nómina, la administración de personal, los beneficios, el bienestar y la seguridad y salud en el trabajo"], ["Experiencia al Colaborador", "experiencia al colaborador, experiencia del colaborador", "la comunicación interna, el clima y la cultura, la capacitación y el desarrollo, el desempeño, DEI, y los eventos y reconocimientos"], ["Calidad y Acreditación", "calidad y acreditacion, acreditacion, calidad", "la acreditación y la mejora continua"], ["Experiencia al Docente", "experiencia al docente, experiencia docente, experiencia del docente", "la experiencia de nuestros docentes"], ["Asuntos Laborales", "asuntos laborales", "las relaciones y el control laboral"]], "botones": [["¿Cuántas sedes tiene UTP?"], ["¿Quién es el director de la sede Arequipa?"], ["¿Cuáles fueron nuestros reconocimientos GPTW?"], ["¿Qué equipos tiene Gestión Humana?"], ["¿Quién es el rector de UTP?"], ["¿Qué es Apacheta?"], ["¿A quién contacto si no funciona el wifi?"], ["¿Dónde veo mi boleta de pago?"]]};
+
+let D = {};
+function cargar(raw){
+  const filas = a => (Array.isArray(a)?a:[]).filter(r => Array.isArray(r) && String(r[0]??"").trim());
+  D.contenido = filas(raw.contenido).map(r=>({tema:String(r[0]).trim(), k:claves(r[1]), r:String(r[2]??"")}));
+  D.equipos = filas(raw.equipos).map(r=>({nombre:String(r[0]).trim(), k:claves(r[1]), ve:String(r[2]??"").trim()}));
+  D.sedes = filas(raw.sedes).map(r=>({sede:String(r[0]).trim(), como:String(r[1]??"").trim()||("la sede "+r[0]), k:claves(r[2]), nombre:String(r[3]??"").trim(), cargo:String(r[4]??"").trim()||"Director(a)"}));
+  D.gdh = filas(raw.personas).map(r=>({n:String(r[0]).trim(), c:String(r[1]??"").trim(), e:String(r[2]??"").trim(), d:String(r[3]??"").trim()}));
+  D.personas = D.gdh.concat(D.sedes.filter(s=>s.nombre).map(s=>({n:s.nombre, d:`${s.cargo} de ${s.como}`})));
+  D.ptok = D.personas.map(p => new Set(norm(p.n).split(" ")));
+  D.botones = filas(raw.botones).map(r=>String(r[0]).trim());
+}
+cargar(RESPALDO);
+
+const STOP = new Set("quien quienes es son el la los las de del y que cargo area trabaja pertenece equipo en conoces sabes me dices puedes decir sobre hace senor senora sr sra director directora sede una uno esta estan".split(" "));
+
+function describir(p){
+  const n = `<b>${esc(p.n)}</b>`;
+  if(p.d) return `${n} es ${esc(p.d)}.`;
+  if(/^gerencia/i.test(p.e)) return `${n} es ${esc(p.c)} en la ${esc(p.e)}.`;
+  return `${n} es ${esc(p.c)}, parte del equipo de ${esc(p.e)} de la Dirección de Gestión Humana.`;
+}
+
+function answer(raw){
+  const q = norm(raw);
+
+  // 1) Director de sede
+  const def = /^(que es|que significa|que son|que quiere decir|significado)/.test(q);
+  if(!def && /director|directora|dirige|encargad[oa] de la sede|jefe de sede/.test(q) && !/gdh|gestion humana|talento|compensaciones|academico/.test(q)){
+    const s = D.sedes.find(s => s.k.some(w => has(q,w)));
+    if(s && s.nombre) return {html:`<p>${/directora/i.test(s.cargo)?"La directora":"El director"} de ${esc(s.como)} es <b>${esc(s.nombre)}</b>.</p>`, tema:"director · "+s.sede, ok:true};
+    if(/sede|campus/.test(q)) return {html:`<p>¿De qué sede? Tenemos: ${D.sedes.map(s=>esc(s.sede)).join(", ")}.</p>`, tema:"director · sin sede", ok:true};
+  }
+
+  // 2) Equipos de GDH
+  const eq = D.equipos.find(x => x.k.some(w => has(q,w)));
+  if(eq){
+    const miembros = D.gdh.filter(p => norm(p.e)===norm(eq.nombre));
+    if(/quien|integrante|conforma|miembro|persona|trabaja|lista|equipo|forman/.test(q)){
+      return {html:`<p>El equipo de <b>${esc(eq.nombre)}</b> ve ${esc(eq.ve)}. Lo conforman ${miembros.length} personas:</p>
+        <ul>${miembros.map(p=>`<li><b>${esc(p.n)}</b> · ${esc(p.c)}</li>`).join("")}</ul>`, tema:"equipo · "+eq.nombre, ok:true};
+    }
+    return {html:`<p>El equipo de <b>${esc(eq.nombre)}</b> ve ${esc(eq.ve)}.</p><p>Si quieres saber quiénes lo conforman, pregúntame: “¿Quiénes están en ${esc(eq.nombre)}?”</p>`, tema:"equipo · "+eq.nombre, ok:true};
+  }
+
+  // 3) Personas
+  const qt = q.split(" ").filter(w => w.length>=3 && !STOP.has(w));
+  if(qt.length){
+    let best=0, hits=[];
+    D.personas.forEach((p,i)=>{ const sc = qt.filter(w=>D.ptok[i].has(w)).length;
+      if(sc>best){best=sc;hits=[p]} else if(sc===best && sc>0) hits.push(p); });
+    const pregunta = /quien|conoces|cargo|area|pertenece|trabaja/.test(q);
+    if(best>=2 || (best===1 && pregunta)){
+      if(hits.length===1) return {html:`<p>${describir(hits[0])}</p>`, tema:"persona", ok:true};
+      if(hits.length<=8) return {html:`<p>Encontré a varias personas con ese nombre:</p><ul>${hits.map(p=>`<li>${describir(p)}</li>`).join("")}</ul>`, tema:"persona · varias", ok:true};
+      return {html:`<p>Hay varias personas con ese nombre. ¿Me das también su apellido?</p>`, tema:"persona · varias", ok:true};
+    }
+  }
+
+  // 4) Contenido
+  let best=null, score=0;
+  for(const e of D.contenido){
+    const sc = e.k.reduce((n,w)=> n + (has(q,w) ? w.length : 0), 0);
+    if(sc>score){score=sc;best=e}
+  }
+  if(best) return {html:fmt(best.r), tema:best.tema, ok:true};
+  const sin = D.contenido.find(e => norm(e.tema)==="sin respuesta");
+  return {html: sin ? fmt(sin.r) : "<p>Aún no tengo esa respuesta 🙏</p>", tema:"sin respuesta", ok:false};
+}
+
+const log = document.getElementById("log");
+function add(html, who){
+  const d = document.createElement("div");
+  d.className = "msg " + who;
+  if(who==="me") d.textContent = html; else d.innerHTML = html;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+  d.scrollIntoView({block:"nearest"});
+  return d;
+}
+function feedback(burbuja, pregunta, tema){
+  const box = document.createElement("div");
+  box.className = "fb";
+  box.innerHTML = `<span>¿Te sirvió?</span><button type="button" data-v="Útil" aria-label="Me sirvió">👍</button><button type="button" data-v="No útil" aria-label="No me sirvió">👎</button>`;
+  box.addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    registrar({tipo:"calificacion", pregunta, tema, calificacion:b.dataset.v});
+    box.textContent = b.dataset.v==="Útil" ? "¡Gracias! 😊" : "Gracias, lo vamos a mejorar.";
+  });
+  burbuja.appendChild(box);
+}
+function ask(text){
+  if(!text.trim()) return;
+  add(text,"me");
+  const r = answer(text);
+  registrar({tipo:"pregunta", pregunta:text, tema:r.tema, respondida:r.ok});
+  setTimeout(()=>{
+    const b = add(r.html,"bot");
+    if(!["hola","gracias"].includes(r.tema)) feedback(b, text, r.tema);
+  }, 250);
+}
+
+add(`<p>¡Hola! 👋 Soy el asistente de UTP. Te ayudo a conocer la organización, saber quién es quién y a qué área acudir.</p><p><b>¿Qué necesitas saber?</b></p>`,"bot");
+
+const chips = document.getElementById("chips");
+function pintarBotones(){
+  chips.innerHTML = `<h2>Preguntas frecuentes</h2>` + D.botones.map(f=>`<button class="chip" type="button">${esc(f)}</button>`).join("");
+}
+pintarBotones();
+const verEl = document.getElementById("ver");
+verEl.textContent = "· " + VERSION + " · cargando información…";
+chips.addEventListener("click", e => { const b=e.target.closest(".chip"); if(b) ask(b.textContent); });
+
+const f = document.getElementById("f"), q = document.getElementById("q");
+f.addEventListener("submit", e => { e.preventDefault(); ask(q.value); q.value=""; q.focus(); });
+
+// Lee la información actualizada desde el Sheet
+if(LOG_URL){
+  try{
+    fetch(LOG_URL).then(r=>r.json()).then(d=>{
+      if(d && Array.isArray(d.contenido) && d.contenido.length){ cargar(d); pintarBotones(); verEl.textContent = "· " + VERSION + " · información del Sheet ✓"; }
+      else verEl.textContent = "· " + VERSION + " · información de respaldo";
+    }).catch(()=>{ verEl.textContent = "· " + VERSION + " · información de respaldo"; });
+  }catch(e){}
+}
+}
+</script>
+</body>
+</html>
